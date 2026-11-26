@@ -1,22 +1,42 @@
+import os
+import joblib
 from typing import Dict, Any
 from app.graph.state import AgentState
 from app.rag.engine import knowledge_engine
 
+_ROUTER_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    "artifacts",
+    "supervisor_router.joblib",
+)
+_ML_SUPERVISOR = joblib.load(_ROUTER_PATH) if os.path.exists(_ROUTER_PATH) else None
+
+
 class SupervisorAgent:
-    """Classifies user intent and assigns task to domain specialist."""
+    """Classifies user intent using trained ML router (with keyword guard) and assigns specialist."""
     @staticmethod
     def route(state: AgentState) -> Dict[str, Any]:
-        query = state["user_query"].lower()
-        if any(w in query for w in ["budget", "invoice", "cost", "procurement", "expense", "dollar", "$"]):
-            domain = "finance"
-        elif any(w in query for w in ["ticket", "sla", "customer", "support", "client", "vip"]):
-            domain = "customer_support"
-        else:
-            domain = "operations"
+        raw_query = state["user_query"]
+        query = raw_query.lower()
+        domain = None
+        method = "keyword"
+        if _ML_SUPERVISOR is not None:
+            probs = _ML_SUPERVISOR.predict_proba([raw_query])[0]
+            best_idx = int(probs.argmax())
+            if float(probs[best_idx]) >= 0.50:
+                domain = str(_ML_SUPERVISOR.classes_[best_idx])
+                method = f"ml_router(conf={probs[best_idx]:.2f})"
+        if domain is None:
+            if any(w in query for w in ["budget", "invoice", "cost", "procurement", "expense", "dollar", "$"]):
+                domain = "finance"
+            elif any(w in query for w in ["ticket", "sla", "customer", "support", "client", "vip"]):
+                domain = "customer_support"
+            else:
+                domain = "operations"
 
         return {
             "routed_domain": domain,
-            "audit_trail": [f"SupervisorAgent routed task to: {domain.upper()}"]
+            "audit_trail": [f"SupervisorAgent [{method}] routed task to: {domain.upper()}"]
         }
 
 class OperationsAgent:

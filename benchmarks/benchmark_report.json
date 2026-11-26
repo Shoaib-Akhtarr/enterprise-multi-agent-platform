@@ -1,0 +1,31 @@
+{
+  "supervisor_cv_accuracy": 0.8139,
+  "supervisor_cv_macro_f1": 0.8013,
+  "e2e_routing_accuracy": 1.0,
+  "cases": [
+    {
+      "query": "Approve Q4 GPU infrastructure budget and vendor invoice",
+      "expected_domain": "finance",
+      "routed_domain": "finance",
+      "is_grounded": true,
+      "evaluation_score": 0.95,
+      "latency_ms": 42.32
+    },
+    {
+      "query": "VIP client reported API SLA breach, open urgent ticket",
+      "expected_domain": "customer_support",
+      "routed_domain": "customer_support",
+      "is_grounded": true,
+      "evaluation_score": 0.95,
+      "latency_ms": 2.94
+    },
+    {
+      "query": "Mitigate high CPU latency spike in production worker pods",
+      "expected_domain": "operations",
+      "routed_domain": "operations",
+      "is_grounded": true,
+      "evaluation_score": 0.95,
+      "latency_ms": 2.94
+    }
+  ]
+}
